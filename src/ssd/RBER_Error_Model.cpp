@@ -11,10 +11,16 @@ namespace SSD_Components
 	const double RBER_C = 1e-7;
 	const double RBER_D = 1e-9;
 
-	double RBER_Error_Model::calculate_rber(uint64_t pe_cycles, double retention_time_days, uint64_t read_count)
+	double RBER_Error_Model::calculate_rber(const NVM::FlashMemory::Physical_Page_Address& address, uint64_t pe_cycles, double retention_time_days, uint64_t read_count)
 	{
 		// A simple RBER model: RBER = A * exp(B * P/E) + C * retention_days + D * read_count
 		double rber = RBER_A * exp(RBER_B * pe_cycles) + RBER_C * retention_time_days + RBER_D * read_count;
+
+		// If shadow programming is enabled, odd pages have lower RBER due to less interference
+		if (address.PageID % 2 != 0) {
+			rber *= 0.5; // Apply a 50% RBER reduction for odd pages
+		}
+
 		return rber;
 	}
 

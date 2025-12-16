@@ -525,7 +525,7 @@ namespace SSD_Components {
 				
 				sim_time_type retention_time = Simulator->Time() - command->Meta_data[meta_data_idx].Written_time;
 				double retention_time_days = (double)retention_time / (1000.0 * 1000.0 * 1000.0 * 3600.0 * 24.0);
-				double rber = RBER_Error_Model::calculate_rber(block->Erase_count, retention_time_days, block->Read_count);
+				double rber = RBER_Error_Model::calculate_rber(tr->Address, block->Erase_count, retention_time_days, block->Read_count);
 				uint64_t total_bits = (uint64_t)tr->Data_and_metadata_size_in_byte * 8;
 				tr->number_of_bit_errors = (unsigned int)(rber * total_bits);
 				Stats::total_rber_bit_errors += tr->number_of_bit_errors;
