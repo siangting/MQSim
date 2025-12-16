@@ -2,6 +2,7 @@
 #define PAGE_H
 
 #include "FlashTypes.h"
+#include "../../sim/Sim_Defs.h"
 
 namespace NVM
 {
@@ -10,7 +11,7 @@ namespace NVM
 		
 		struct PageMetadata
 		{
-			//page_status_type Status;
+			sim_time_type Written_time;
 			LPA_type LPA;
 		};
 
@@ -18,9 +19,8 @@ namespace NVM
 		public:
 			Page()
 			{
-				//Metadata.Status = FREE_PAGE;
+				Metadata.Written_time = 0;
 				Metadata.LPA = NO_LPA;
-				//Metadata.SourceStreamID = NO_STREAM;
 			};
 			
 			PageMetadata Metadata;
@@ -28,11 +28,13 @@ namespace NVM
 			void Write_metadata(const PageMetadata& metadata)
 			{
 				this->Metadata.LPA = metadata.LPA;
+				this->Metadata.Written_time = metadata.Written_time;
 			}
 			
 			void Read_metadata(PageMetadata& metadata)
 			{
 				metadata.LPA = this->Metadata.LPA;
+				metadata.Written_time = this->Metadata.Written_time;
 			}
 		};
 	}

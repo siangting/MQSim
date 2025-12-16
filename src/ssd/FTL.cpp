@@ -13,6 +13,13 @@
 
 namespace SSD_Components
 {
+	FTL* FTL::_Instance = NULL;
+
+	FTL* FTL::Instance()
+	{
+		return _Instance;
+	}
+
 	FTL::FTL(const sim_object_id_type& id, Data_Cache_Manager_Base* data_cache_manager,
 		unsigned int channel_no, unsigned int chip_no_per_channel, unsigned int die_no_per_chip, unsigned int plane_no_per_die,
 		unsigned int block_no_per_plane, unsigned int page_no_per_block, unsigned int page_size_in_sectors, 
@@ -24,6 +31,7 @@ namespace SSD_Components
 		avg_flash_read_latency(avg_flash_read_latency), avg_flash_program_latency(avg_flash_program_latency),
 		over_provisioning_ratio(over_provisioning_ratio), max_allowed_block_erase_count(max_allowed_block_erase_count)
 	{
+		_Instance = this;
 		Stats::Init_stats(channel_no, chip_no_per_channel, die_no_per_chip, plane_no_per_die, block_no_per_plane, page_no_per_block, max_allowed_block_erase_count);
 	}
 
@@ -883,6 +891,10 @@ namespace SSD_Components
 
 		attr = "Average_Page_Movement_For_WL";
 		val = std::to_string(double(Stats::Total_page_movements_for_wl) / double(Stats::Total_wl_executions));
+		xmlwriter.Write_attribute_string_inline(attr, val);
+
+		attr = "Total_RBER_Bit_Errors";
+		val = std::to_string(Stats::total_rber_bit_errors);
 		xmlwriter.Write_attribute_string_inline(attr, val);
 
 		xmlwriter.Write_end_element_tag();

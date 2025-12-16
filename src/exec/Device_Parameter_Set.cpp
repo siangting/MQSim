@@ -42,6 +42,11 @@ unsigned int Device_Parameter_Set::Channel_Transfer_Rate = 300;//MT/s
 unsigned int Device_Parameter_Set::Chip_No_Per_Channel = 4;
 SSD_Components::ONFI_Protocol Device_Parameter_Set::Flash_Comm_Protocol = SSD_Components::ONFI_Protocol::NVDDR2;
 Flash_Parameter_Set Device_Parameter_Set::Flash_Parameters;
+bool Device_Parameter_Set::RBER_Enabled = false;
+double Device_Parameter_Set::RBER_A = 0;
+double Device_Parameter_Set::RBER_B = 0;
+double Device_Parameter_Set::RBER_C = 0;
+double Device_Parameter_Set::RBER_D = 0;
 
 void Device_Parameter_Set::XML_serialize(Utils::XmlWriter& xmlwriter)
 {
@@ -369,6 +374,26 @@ void Device_Parameter_Set::XML_serialize(Utils::XmlWriter& xmlwriter)
 	}
 	xmlwriter.Write_attribute_string(attr, val);
 
+	attr = "RBER_Enabled";
+	val = (RBER_Enabled ? "true" : "false");
+	xmlwriter.Write_attribute_string(attr, val);
+
+	attr = "RBER_A";
+	val = std::to_string(RBER_A);
+	xmlwriter.Write_attribute_string(attr, val);
+
+	attr = "RBER_B";
+	val = std::to_string(RBER_B);
+	xmlwriter.Write_attribute_string(attr, val);
+
+	attr = "RBER_C";
+	val = std::to_string(RBER_C);
+	xmlwriter.Write_attribute_string(attr, val);
+
+	attr = "RBER_D";
+	val = std::to_string(RBER_D);
+	xmlwriter.Write_attribute_string(attr, val);
+
 	Flash_Parameters.XML_serialize(xmlwriter);
 
 	xmlwriter.Write_close_tag();
@@ -629,6 +654,27 @@ void Device_Parameter_Set::XML_deserialize(rapidxml::xml_node<> *node)
 			else if (strcmp(param->name(), "Flash_Parameter_Set") == 0)
 			{
 				Flash_Parameters.XML_deserialize(param);
+			}
+			else if (strcmp(param->name(), "RBER_Enabled") == 0) {
+				std::string val = param->value();
+				std::transform(val.begin(), val.end(), val.begin(), ::toupper);
+				RBER_Enabled = (val.compare("FALSE") == 0 ? false : true);
+			}
+			else if (strcmp(param->name(), "RBER_A") == 0) {
+				std::string val = param->value();
+				RBER_A = std::stod(val);
+			}
+			else if (strcmp(param->name(), "RBER_B") == 0) {
+				std::string val = param->value();
+				RBER_B = std::stod(val);
+			}
+			else if (strcmp(param->name(), "RBER_C") == 0) {
+				std::string val = param->value();
+				RBER_C = std::stod(val);
+			}
+			else if (strcmp(param->name(), "RBER_D") == 0) {
+				std::string val = param->value();
+				RBER_D = std::stod(val);
 			}
 		}
 	}

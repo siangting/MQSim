@@ -2,11 +2,14 @@
 #include "../sim/Engine.h"
 #include "NVM_PHY_ONFI_NVDDR2.h"
 #include "Stats.h"
+#include "FTL.h"
+#include "RBER_Error_Model.h"
+#include "ssd/Flash_Block_Manager_Base.h"
 
 namespace SSD_Components {
 	/*hack: using this style to emulate event/delegate*/
 	NVM_PHY_ONFI_NVDDR2* NVM_PHY_ONFI_NVDDR2::_my_instance;
-
+	
 	NVM_PHY_ONFI_NVDDR2::NVM_PHY_ONFI_NVDDR2(const sim_object_id_type& id, ONFI_Channel_NVDDR2** channels,
 		unsigned int ChannelCount, unsigned int chip_no_per_channel, unsigned int DieNoPerChip, unsigned int PlaneNoPerDie)
 		: NVM_PHY_ONFI(id, ChannelCount, chip_no_per_channel, DieNoPerChip, PlaneNoPerDie), channels(channels)
@@ -506,6 +509,29 @@ namespace SSD_Components {
 			for (std::list<NVM_Transaction_Flash*>::iterator it = dieBKE->ActiveTransactions.begin();
 				it != dieBKE->ActiveTransactions.end(); it++)
 			{
+				NVM_Transaction_Flash_RD* tr = (NVM_Transaction_Flash_RD*)*it;
+				FTL* ftl = FTL::Instance();
+				Flash_Block_Manager_Base* bkm = ftl->BlockManager;
+				PlaneBookKeepingType* pbke = bkm->Get_plane_bookkeeping_entry(tr->Address);
+				Block_Pool_Slot_Type* block = &pbke->Blocks[tr->Address.BlockID];
+
+				int meta_data_idx = 0;
+				for (auto& address : command->Address) {
+					if (address.PlaneID == tr->Address.PlaneID) {
+						break;
+					}
+					meta_data_idx++;
+				}
+				
+				sim_time_type retention_time = Simulator->Time() - command->Meta_data[meta_data_idx].Written_time;
+				double retention_time_days = (double)retention_time / (1000.0 * 1000.0 * 1000.0 * 3600.0 * 24.0);
+				double rber = RBER_Error_Model::calculate_rber(block->Erase_count, retention_time_days, block->Read_count);
+				uint64_t total_bits = (uint64_t)tr->Data_and_metadata_size_in_byte * 8;
+				tr->number_of_bit_errors = (unsigned int)(rber * total_bits);
+				Stats::total_rber_bit_errors += tr->number_of_bit_errors;
+
+				block->Read_count++;
+				
 				chipBKE->WaitingReadTXCount++;
 				if (_my_instance->channels[chip->ChannelID]->GetStatus() == BusChannelStatus::IDLE)
 					_my_instance->transfer_read_data_from_chip(chipBKE, dieBKE, (*it));
@@ -621,7 +647,7 @@ namespace SSD_Components {
 		else if (chipBKE->Status == ChipStatus::IDLE)
 			_my_instance->broadcastChipIdleSignal(chip);
 	}
-
+	
 	inline void NVM_PHY_ONFI_NVDDR2::transfer_read_data_from_chip(ChipBookKeepingEntry* chipBKE, DieBookKeepingEntry* dieBKE, NVM_Transaction_Flash* tr)
 	{
 		//DEBUG2("Chip " << tr->Address.ChannelID << ", " << tr->Address.ChipID << ": transfer read data started for LPA: " << tr->LPA)

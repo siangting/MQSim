@@ -54,6 +54,8 @@ public:
 	static unsigned int Channel_Transfer_Rate;//MT/s
 	static unsigned int Chip_No_Per_Channel;
 	static SSD_Components::ONFI_Protocol Flash_Comm_Protocol;
+	static bool RBER_Enabled;
+	static double RBER_A, RBER_B, RBER_C, RBER_D;
 	static Flash_Parameter_Set Flash_Parameters;
 	void XML_serialize(Utils::XmlWriter& xmlwriter);
 	void XML_deserialize(rapidxml::xml_node<> *node);
